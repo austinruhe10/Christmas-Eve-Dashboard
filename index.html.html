@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Christmas Eve Live Dashboard</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; width:100%; min-height:100%; background:#06172b; color:#fff; font-family: Georgia, "Times New Roman", serif; }
+  body { min-height:100vh; overflow-x:hidden; }
+  .scene {
+    min-height:100vh; position:relative; isolation:isolate; overflow:hidden;
+    background:
+      linear-gradient(180deg, rgba(3,15,31,.48), rgba(3,15,31,.84)),
+      radial-gradient(ellipse at 50% 100%, #17466a 0%, #0a2948 38%, #06172b 78%);
+  }
+  .scene:before {
+    content:""; position:absolute; inset:0; z-index:-1; opacity:.38;
+    background:
+      radial-gradient(circle at 12% 20%, #d7edff 0 1px, transparent 2px),
+      radial-gradient(circle at 82% 12%, #d7edff 0 1px, transparent 2px),
+      radial-gradient(circle at 65% 34%, #d7edff 0 1px, transparent 2px),
+      linear-gradient(160deg, transparent 55%, rgba(20,65,89,.5));
+    background-size:180px 180px, 230px 230px, 140px 140px, auto;
+  }
+  .glow { position:absolute; width:48vw; height:48vw; border-radius:50%; background:#2d7ca0; filter:blur(100px); opacity:.13; top:-25vw; left:25vw; pointer-events:none; }
+  .wrap { width:min(1500px,94vw); margin:auto; padding:clamp(22px,4vh,48px) 0 28px; position:relative; z-index:2; }
+  header { text-align:center; margin-bottom:clamp(20px,3vh,38px); }
+  .eyebrow { font:600 12px/1.4 Arial,sans-serif; letter-spacing:.38em; color:#c7e5f4; text-transform:uppercase; }
+  h1 { margin:9px 0 8px; font-size:clamp(38px,5.5vw,76px); line-height:1; font-weight:500; text-shadow:0 4px 28px #0009; }
+  .sub { color:#c4d9e8; font:14px Arial,sans-serif; letter-spacing:.12em; }
+  .fullscreen-btn { margin-top:20px; border:1px solid rgba(220,240,255,.45); border-radius:999px; padding:11px 19px; color:#eff9ff; background:rgba(12,43,67,.78); font:600 11px Arial,sans-serif; letter-spacing:.14em; text-transform:uppercase; cursor:pointer; transition:background .2s,border-color .2s,transform .2s; }
+  .fullscreen-btn:hover { background:rgba(39,91,122,.85); border-color:#d9f0ff; transform:translateY(-1px); }
+  .fullscreen-btn:focus-visible { outline:2px solid #fff; outline-offset:4px; }
+  .layout { display:grid; grid-template-columns:minmax(310px,.82fr) minmax(480px,1.45fr); gap:clamp(18px,2.4vw,34px); align-items:stretch; }
+  .panel { background:linear-gradient(145deg,rgba(15,43,67,.88),rgba(5,22,41,.88)); border:1px solid rgba(205,232,247,.22); border-radius:20px; box-shadow:0 18px 60px #0006, inset 0 1px 0 #ffffff12; backdrop-filter:blur(12px); }
+  .count-panel { padding:clamp(24px,3vw,42px); display:flex; flex-direction:column; justify-content:center; text-align:center; min-height:520px; }
+  .small-title { color:#b9d7e8; font:600 11px Arial,sans-serif; letter-spacing:.28em; text-transform:uppercase; }
+  .until { font-size:clamp(23px,2.5vw,34px); margin:14px 0 26px; }
+  .timer { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; }
+  .unit { min-width:0; padding:17px 5px 14px; background:rgba(1,13,27,.48); border:1px solid #b8d9eb24; border-radius:13px; }
+  .num { display:block; font:500 clamp(27px,3.4vw,48px)/1 Arial,sans-serif; font-variant-numeric:tabular-nums; color:#fff; }
+  .unit-label { display:block; margin-top:9px; color:#a9c7d9; font:10px Arial,sans-serif; letter-spacing:.13em; text-transform:uppercase; }
+  .divider { width:56px; height:1px; background:#a9cddd80; margin:30px auto 20px; }
+  #local-clock { font:500 clamp(25px,3vw,38px) Arial,sans-serif; font-variant-numeric:tabular-nums; }
+  #local-date { color:#a9c7d9; font:12px Arial,sans-serif; letter-spacing:.12em; margin-top:8px; }
+  .message { color:#d7e8f2; font-size:17px; line-height:1.5; margin-top:28px; }
+  .map-panel { padding:16px; display:flex; flex-direction:column; min-height:520px; }
+  .map-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:5px 6px 14px; }
+  .map-head h2 { margin:0; font-size:23px; font-weight:500; }
+  .live { color:#b9e5cb; font:600 10px Arial,sans-serif; letter-spacing:.2em; white-space:nowrap; }
+  .live:before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:#68e39b; margin-right:8px; box-shadow:0 0 10px #68e39b; }
+  .map-frame { flex:1; min-height:460px; width:100%; border:0; border-radius:12px; background:#0b2238; }
+  .map-fallback { text-align:center; color:#b9d0df; font:13px Arial,sans-serif; padding:12px 5px 2px; }
+  a { color:#d8f0ff; }
+  footer { text-align:center; color:#9eb9cb; font:11px Arial,sans-serif; letter-spacing:.12em; margin-top:22px; }
+  #snow { position:fixed; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; }
+  .hills { position:absolute; z-index:0; bottom:-2px; left:-5%; width:110%; height:19vh; background:linear-gradient(180deg,#e9f5fa,#a8c9d9); clip-path:polygon(0 70%,10% 42%,20% 68%,32% 26%,43% 63%,54% 35%,67% 70%,78% 29%,90% 64%,100% 38%,100% 100%,0 100%); opacity:.12; }
+  @media(max-width:900px) { .layout{grid-template-columns:1fr;} .count-panel{min-height:unset;padding:28px 20px;} .map-panel{min-height:580px;} .map-frame{min-height:490px;} }
+  @media(max-width:520px) { .wrap{width:94vw;padding-top:24px;} .timer{gap:5px;} .unit{padding:14px 2px 12px;} .unit-label{font-size:8px;} .map-panel{padding:10px;min-height:500px;} .map-frame{min-height:420px;} .map-head h2{font-size:19px;} }
+</style>
+</head>
+<body>
+<div class="scene">
+  <div class="glow"></div><div class="hills"></div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <main class="wrap">
+    <header>
+      <div class="eyebrow">A little Christmas Eve magic</div>
+      <h1>Christmas Eve</h1>
+      <div class="sub">THE NIGHT THE WORLD WAITS FOR</div>
+      <button class="fullscreen-btn" id="fullscreen-btn" type="button" aria-label="Enter full screen">⛶ &nbsp; Enter Full Screen</button>
+    </header>
+    <section class="layout">
+      <div class="panel count-panel">
+        <div class="small-title">The countdown is on</div>
+        <div class="until">Until Christmas morning</div>
+        <div class="timer" aria-live="off">
+          <div class="unit"><span class="num" id="days">00</span><span class="unit-label">Days</span></div>
+          <div class="unit"><span class="num" id="hours">00</span><span class="unit-label">Hours</span></div>
+          <div class="unit"><span class="num" id="minutes">00</span><span class="unit-label">Minutes</span></div>
+          <div class="unit"><span class="num" id="seconds">00</span><span class="unit-label">Seconds</span></div>
+        </div>
+        <div class="divider"></div>
+        <div class="small-title">Your local time</div>
+        <div id="local-clock">--:--:--</div>
+        <div id="local-date">LOADING DATE</div>
+        <div class="message" id="message">The sleigh is getting ready. Keep watching the skies.</div>
+      </div>
+      <div class="panel map-panel">
+        <div class="map-head"><h2>NORAD Tracks Santa</h2><span class="live">OFFICIAL TRACKER</span></div>
+        <iframe class="map-frame" src="https://www.noradsanta.org/embed.html" title="Official NORAD Tracks Santa live map" allowfullscreen loading="eager"></iframe>
+        <div class="map-fallback">If the map does not appear, <a href="https://www.noradsanta.org/" target="_blank" rel="noopener">open the official NORAD Santa Tracker</a>.</div>
+      </div>
+    </section>
+    <footer>LET IT SNOW · LET IT SNOW · LET IT SNOW</footer>
+  </main>
+</div>
+<script>
+  // Counts down to midnight at the start of December 25 in your computer's local time.
+  const target = new Date(new Date().getFullYear(), 11, 25, 0, 0, 0);
+  const pad = n => String(n).padStart(2, '0');
+  function updateClock() {
+    const now = new Date();
+    let diff = target - now;
+    if (diff < 0) diff = 0;
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    document.getElementById('days').textContent = pad(d);
+    document.getElementById('hours').textContent = pad(h);
+    document.getElementById('minutes').textContent = pad(m);
+    document.getElementById('seconds').textContent = pad(s);
+    document.getElementById('local-clock').textContent = now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'});
+    document.getElementById('local-date').textContent = now.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric',year:'numeric'}).toUpperCase();
+    document.getElementById('message').textContent = diff === 0 ? "Merry Christmas! The magic of Christmas morning is here." : "The sleigh is getting ready. Keep watching the skies.";
+  }
+  updateClock(); setInterval(updateClock, 1000);
+
+  // Full-screen mode. The browser may require the button to be clicked by the user.
+  const fullscreenButton = document.getElementById('fullscreen-btn');
+  function syncFullscreenButton() {
+    const active = Boolean(document.fullscreenElement);
+    fullscreenButton.textContent = active ? '⛶  Exit Full Screen' : '⛶  Enter Full Screen';
+    fullscreenButton.setAttribute('aria-label', active ? 'Exit full screen' : 'Enter full screen');
+  }
+  fullscreenButton.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch (error) {
+      fullscreenButton.textContent = 'Full screen unavailable';
+      setTimeout(syncFullscreenButton, 1800);
+    }
+  });
+  document.addEventListener('fullscreenchange', syncFullscreenButton);
+
+  // Lightweight animated snowfall, with flakes resized when the window changes.
+  const canvas = document.getElementById('snow');
+  const ctx = canvas.getContext('2d');
+  let w, h, flakes = [];
+  function resize() {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    w = canvas.width = Math.floor(innerWidth * ratio);
+    h = canvas.height = Math.floor(innerHeight * ratio);
+    canvas.style.width = innerWidth + 'px'; canvas.style.height = innerHeight + 'px';
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    flakes = Array.from({length: Math.min(180, Math.floor(innerWidth / 7))}, () => ({
+      x: Math.random()*innerWidth, y: Math.random()*innerHeight,
+      r: Math.random()*2.4+.6, speed: Math.random()*1.1+.35,
+      drift: (Math.random()-.5)*.55, alpha: Math.random()*.65+.2
+    }));
+  }
+  function snow() {
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    for (const f of flakes) {
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
+      ctx.fillStyle = `rgba(238,248,255,${f.alpha})`; ctx.fill();
+      f.y += f.speed; f.x += f.drift + Math.sin(f.y/90)*.18;
+      if (f.y > innerHeight+5) { f.y=-5; f.x=Math.random()*innerWidth; }
+      if (f.x < -5) f.x=innerWidth+5; if (f.x > innerWidth+5) f.x=-5;
+    }
+    requestAnimationFrame(snow);
+  }
+  addEventListener('resize', resize); resize(); snow();
+</script>
+</body>
+</html>
